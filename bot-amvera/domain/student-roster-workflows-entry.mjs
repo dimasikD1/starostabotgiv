@@ -1,5 +1,7 @@
 // Runtime bridge: generated from student-roster-workflows.ts by the TypeScript build.
 export {
+  beginStudentRosterImportAndSave,
+  prepareStudentRosterImportReviewAndSave,
   addTelegramStudentAndSave,
   addNamedStudentAndSave,
   removeStudentAtAndSave,
