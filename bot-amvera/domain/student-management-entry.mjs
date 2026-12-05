@@ -1,5 +1,5 @@
 // Runtime bridge: generated from student-management.ts by the TypeScript build.
-export {
+export { assignStudentStudyGroup, assignStudentStudyGroupAndSave, 
   addTelegramStudent,
   addNamedStudent,
   removeStudentAt,
