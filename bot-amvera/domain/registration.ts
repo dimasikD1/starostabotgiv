@@ -142,3 +142,18 @@ export function resolveStudyGroupRegistration<T extends Record<string, unknown>>
     requiresVerification: Boolean(verificationChatId)
   };
 }
+
+
+/** Apply a selected group to a profile and persist the registration change once. */
+export function applyStudyGroupSelectionAndSave<T extends Record<string, unknown>>(
+  user: T,
+  selectedGroup: string,
+  linkedGroup: LinkedStudyGroup | undefined,
+  defaultInstitutionId: string,
+  save: () => void
+): T {
+  const updated = applyStudyGroupSelection(user, selectedGroup, linkedGroup, defaultInstitutionId);
+  Object.assign(user, updated);
+  save();
+  return user;
+}
