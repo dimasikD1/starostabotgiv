@@ -995,7 +995,7 @@ bot.command('group', async ctx => {
     return ctx.reply(
       'Укажи одну из двух учебных групп кнопкой ниже или командой /group 1 либо /group 2:',
       Markup.inlineKeyboard(buildStudyGroupChoiceKeyboard(STUDY_GROUPS['2'], STUDY_GROUPS['1'])
-        .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData)))
+        .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData))))
     );
   }
   const linkedGroup = allStudyGroups().find(g => String(g.studyGroup || '') === selected);
