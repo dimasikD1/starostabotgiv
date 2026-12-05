@@ -16,6 +16,13 @@ export interface StudentRosterGroup {
   institutionId?: string;
 }
 
+export type StudentField = 'username' | 'phone';
+
+export interface StudentPendingContactEdit {
+  type: StudentField;
+  index: number;
+}
+
 export interface StudentUser {
   [key: string]: unknown;
   role?: unknown;
@@ -26,9 +33,9 @@ export interface StudentUser {
   pendingStudentImport?: unknown;
   pendingStudentImportChatId?: unknown;
   pendingStudentImportReview?: unknown;
+  pendingStudentField?: StudentPendingContactEdit;
 }
 
-export type StudentField = 'username' | 'phone';
 export type AddStudentResult = 'added' | 'updated' | 'duplicate' | 'limit';
 
 function studentObject(value: unknown): StudentRecord {
