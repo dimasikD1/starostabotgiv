@@ -108,3 +108,6 @@ Student contact edit prompts are also managed by typed workflows: beginning an e
 
 
 Contact-field updates now use one typed workflow that validates the target record, changes the selected field, clears the pending edit state, and persists once. If the student record no longer exists, the workflow does not save or clear state; the Telegram handler then cancels the stale edit explicitly.
+
+
+The `/group` command now delegates profile mutation and persistence to `applyStudyGroupSelectionAndSave` in the typed registration domain. It retains existing behavior: manager roles are preserved, ordinary users become students, and linked chat/institution metadata is copied only when a matching registered study group exists.
