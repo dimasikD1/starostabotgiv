@@ -344,3 +344,15 @@ test('returns group-not-found without modifying or saving the profile', () => {
   assert.equal(student.group, 'Группа 1');
   assert.equal(saves, 0);
 });
+
+
+test('parses only valid /setstudentgroup command arguments', async () => {
+  const { parseStudentGroupNumber } = await import('../../.test-build/domain-user/student-management.js');
+  assert.equal(parseStudentGroupNumber('/setstudentgroup 1'), '1');
+  assert.equal(parseStudentGroupNumber('/setstudentgroup@starostagivbot 2'), '2');
+  assert.equal(parseStudentGroupNumber(' /setstudentgroup   2  '), '2');
+  assert.equal(parseStudentGroupNumber('/setstudentgroup'), undefined);
+  assert.equal(parseStudentGroupNumber('/setstudentgroup 3'), undefined);
+  assert.equal(parseStudentGroupNumber('/setstudentgroup 1 extra'), undefined);
+  assert.equal(parseStudentGroupNumber('/other 1'), undefined);
+});
