@@ -324,3 +324,8 @@ The shared study-group list now uses `collectRegisteredStudyGroups` from `domain
 ### Student group assignment workflow
 
 Added a typed workflow for assigning a student to one of the study groups registered in the current Telegram chat. The operation checks the target group, delegates manager authorization to the existing group-access policy, updates the student's group/chat/institution fields, preserves existing starosta/deputy roles, and persists only successful assignments. The `/setstudentgroup 1|2` reply command is now integrated on the TypeScript migration branch, matching the current production command behavior. Tests cover successful assignment, manager-role preservation, authorization denial, and missing groups.
+
+
+### Domain build boundary fix
+
+The TypeScript domain build failed because `homework-message.ts` imported `utils/html.ts` outside the configured domain `rootDir`. The homework formatter now uses a small private HTML-escaping helper with the same escaping behavior, removing the cross-root dependency without changing its output contract. This keeps the domain build layout and generated module paths unchanged.
