@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   validateAndNormalizeFullName,
   applyStudyGroupSelection,
+  applyStudyGroupSelectionAndSave,
   shouldPromptStudyGroup,
   getSavedStudyGroup,
   completeFullNameRegistration,
@@ -122,4 +123,31 @@ test('rejects unknown study group registration keys', async () => {
     groups: { '1': 'Группа 1' },
     linkedGroups: []
   }), undefined);
+});
+
+
+test('persists a selected study group once and preserves manager role', () => {
+  const user = { role: 'starosta', group: 'Old group', username: 'leader' };
+  const linked = { chatId: -100123, institutionId: 'inst_2' };
+  let saves = 0;
+  const result = applyStudyGroupSelectionAndSave(user, 'New group', linked, 'inst_001', () => saves++);
+  assert.equal(result, user);
+  assert.deepEqual(user, {
+    role: 'starosta',
+    group: 'New group',
+    username: 'leader',
+    groupChatId: '-100123',
+    institutionId: 'inst_2'
+  });
+  assert.equal(saves, 1);
+});
+
+test('persists an unlinked student group using the default institution', () => {
+  const user = { role: '', fullName: 'Иван Иванов' };
+  let saves = 0;
+  applyStudyGroupSelectionAndSave(user, 'Group 1', undefined, 'inst_default', () => saves++);
+  assert.equal(user.role, 'student');
+  assert.equal(user.group, 'Group 1');
+  assert.equal(user.institutionId, undefined);
+  assert.equal(saves, 1);
 });
