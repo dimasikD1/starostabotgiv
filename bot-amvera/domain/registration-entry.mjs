@@ -1,6 +1,7 @@
 export {
   validateAndNormalizeFullName,
   applyStudyGroupSelection,
+  applyStudyGroupSelectionAndSave,
   shouldPromptStudyGroup,
   getSavedStudyGroup,
   completeFullNameRegistration,
