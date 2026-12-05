@@ -5,6 +5,7 @@ export {
   shouldPromptStudyGroup,
   getSavedStudyGroup,
   completeFullNameRegistration,
+  completeFullNameRegistrationAndSave,
   parseStudyGroupSelection,
   resolveStudyGroupRegistration,
   resolveStudyGroupRegistrationForUser
