@@ -357,7 +357,7 @@ test('cancellation is safe when no student roster import is active', () => {
 import {
   beginStudentRosterImportAndSave,
   prepareStudentRosterImportReviewAndSave
-} from '../../.test-build/domain-user/student-roster-workflows.js';
+} from '../../.test-build/domain/student-roster-workflows.js';
 
 test('begins a roster import in the requested chat and clears stale review state', () => {
   const user = {
