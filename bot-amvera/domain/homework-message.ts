@@ -1,4 +1,9 @@
-import { escapeHtml } from '../utils/html.js';
+function escapeHomeworkHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 export interface HomeworkMessageRecord {
   id?: string;
@@ -29,8 +34,8 @@ export function buildHomeworkMessage(records: HomeworkMessageRecord[], userId: s
         callbackData: 'hwcomplete:' + record.id
       }]);
     }
-    return (index + 1) + '. <b>' + escapeHtml(record.subject) + '</b> — ' + escapeHtml(record.groupTitle) +
-      '\n' + escapeHtml(record.homework) + '\n' + escapeHtml(record.createdAt || '') +
+    return (index + 1) + '. <b>' + escapeHomeworkHtml(record.subject) + '</b> — ' + escapeHomeworkHtml(record.groupTitle) +
+      '\n' + escapeHomeworkHtml(record.homework) + '\n' + escapeHomeworkHtml(record.createdAt || '') +
       '\n' + (done ? '✅ Выполнение отмечено' : '▫️ Ещё не отмечено');
   }).join('\n\n');
   return { text, buttons };
