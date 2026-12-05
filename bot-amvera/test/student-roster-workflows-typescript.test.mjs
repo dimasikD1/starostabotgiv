@@ -355,6 +355,8 @@ test('cancellation is safe when no student roster import is active', () => {
 
 
 import {
+  beginStudentContactEditAndSave,
+  cancelStudentContactEditAndSave,
   beginStudentRosterImportAndSave,
   prepareStudentRosterImportReviewAndSave
 } from '../../.test-build/domain/student-roster-workflows.js';
@@ -398,5 +400,31 @@ test('prepares an import preview without replacing the saved student roster', ()
   assert.deepEqual(user.pendingStudentImportReview, ['Иван Иванов', 'Анна Петрова']);
   assert.deepEqual(user.students, ['Existing student']);
   assert.equal(user.pendingStudentImportChatId, '-100');
+  assert.equal(saves, 1);
+});
+
+
+test('begins a contact edit with a typed field and persists once', () => {
+  const user = { fullName: 'Keep profile' };
+  let saves = 0;
+  beginStudentContactEditAndSave(user, 3, 'phone', () => saves++);
+  assert.deepEqual(user.pendingStudentField, { type: 'phone', index: 3 });
+  assert.equal(user.fullName, 'Keep profile');
+  assert.equal(saves, 1);
+});
+
+test('cancels a contact edit without touching unrelated pending workflows', () => {
+  const user = {
+    pendingStudentField: { type: 'username', index: 1 },
+    pendingStudentImport: true,
+    pendingStudentImportChatId: '-100',
+    fullName: 'Keep profile'
+  };
+  let saves = 0;
+  cancelStudentContactEditAndSave(user, () => saves++);
+  assert.equal('pendingStudentField' in user, false);
+  assert.equal(user.pendingStudentImport, true);
+  assert.equal(user.pendingStudentImportChatId, '-100');
+  assert.equal(user.fullName, 'Keep profile');
   assert.equal(saves, 1);
 });
