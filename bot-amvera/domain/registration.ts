@@ -171,3 +171,15 @@ export function resolveStudyGroupRegistrationForUser<T extends Record<string, un
   Object.assign(input.user, result.user);
   return { ...result, user: input.user };
 }
+
+
+/** Complete a valid full-name registration and persist it once. */
+export function completeFullNameRegistrationAndSave<T extends FullNameRegistrationUser>(
+  user: T,
+  value: unknown,
+  save: () => void
+): FullNameValidation {
+  const result = completeFullNameRegistration(user, value);
+  if (result.ok) save();
+  return result;
+}
