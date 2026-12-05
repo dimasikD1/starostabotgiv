@@ -197,7 +197,7 @@ async function registrationMiddleware(ctx, next) {
       Markup.inlineKeyboard(buildStudyGroupPromptKeyboard(STUDY_GROUPS['2'], STUDY_GROUPS['1'])
         .map(row => row.map(button => button.url
           ? Markup.button.url(button.text, button.url)
-          : Markup.button.callback(button.text, button.callbackData)))
+          : Markup.button.callback(button.text, button.callbackData))))
     );
     return;
   }
