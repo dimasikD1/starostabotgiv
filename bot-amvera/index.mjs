@@ -1191,7 +1191,7 @@ bot.on('text', async (ctx,next) => {
    return ctx.reply(
     '✅ ФИО сохранено: <b>' + escapeHtml(fullName) + '</b>\n\nТеперь выбери свою учебную группу:',
     { parse_mode: 'HTML', ...Markup.inlineKeyboard(buildStudyGroupChoiceKeyboard(STUDY_GROUPS['2'], STUDY_GROUPS['1'])
-      .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData))) }
+      .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData)))) }
    );
   }
   if (!['starosta', 'zam'].includes(String(u.role || ''))) u.role = 'student';
@@ -1199,7 +1199,7 @@ bot.on('text', async (ctx,next) => {
   return ctx.reply(
    '✅ ФИО сохранено: <b>' + escapeHtml(fullName) + '</b>.\n\nТвоя роль — 👨‍🎓 Студент. Теперь выбери учебную группу:',
    { parse_mode: 'HTML', ...Markup.inlineKeyboard(buildStudyGroupChoiceKeyboard(STUDY_GROUPS['2'], STUDY_GROUPS['1'])
-    .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData))) }
+    .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData)))) }
   );
  }
  if(u.pendingStudentField){
