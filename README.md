@@ -319,3 +319,8 @@ The `/poll` command's payload parsing and validation now live in `domain/poll-co
 ### Typed study group registry collection
 
 The shared study-group list now uses `collectRegisteredStudyGroups` from `domain/group-registry.ts`. It preserves the previous behavior: visit registered chats in object iteration order, call the existing `ensureStudyGroups` adapter for each chat, and flatten the resulting study groups. Added tests cover ordering, flattening, and an empty registry. This change only extracts the registry traversal; it does not alter group assignment or persistence.
+
+
+### Student group assignment workflow
+
+Added a typed workflow for assigning a student to one of the study groups registered in the current Telegram chat. The operation checks the target group, delegates manager authorization to the existing group-access policy, updates the student's group/chat/institution fields, preserves existing starosta/deputy roles, and persists only successful assignments. The `/setstudentgroup 1|2` reply command is now integrated on the TypeScript migration branch, matching the current production command behavior. Tests cover successful assignment, manager-role preservation, authorization denial, and missing groups.
