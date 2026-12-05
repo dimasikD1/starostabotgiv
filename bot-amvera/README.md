@@ -97,3 +97,8 @@ The owner `/announce` chat picker now gets its button labels and `announcechat:<
 The owner-only `/publishstartup` command now obtains its existing public announcement text from `domain/startup-announcement.ts`. The copy and HTML markup are preserved; publishing permissions, channel delivery, and error handling remain in the runtime command.
 
 The `announcechat:<chatId>` callback also uses a typed membership check in `domain/announcements.ts`, preserving the existing lookup rule and stale-chat response when a chat has been disconnected.
+
+
+## Typed student roster import state
+
+The start of a student roster import and the transition from parsed text to a review preview are handled by typed workflows in `domain/student-roster-workflows.ts`. The Telegram entry point retains chat permission checks and message delivery; the domain workflow owns pending-state changes and persists them once. Tests cover private/group chat binding, stale-preview cleanup, preview isolation, and save counts.
