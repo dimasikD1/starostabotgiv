@@ -135,3 +135,20 @@ export function cancelStudentContactEditAndSave(
   delete user.pendingStudentField;
   save();
 }
+
+
+/** Update a contact field, clear its pending edit state, and save exactly once. */
+export function updateStudentContactWorkflowAndSave(
+  group: StudentRosterGroup,
+  user: StudentUser,
+  index: number,
+  field: StudentField,
+  value: string,
+  save: () => void
+): StudentRecord | undefined {
+  const result = updateStudentField(group, index, field, value);
+  if (!result) return undefined;
+  delete user.pendingStudentField;
+  save();
+  return result;
+}
