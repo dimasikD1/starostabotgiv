@@ -94,7 +94,7 @@ import { validateHomeworkMediaUpload } from './api/homework-media-validation-ent
 import { validateNewHomeworkAttachments, validateUpdatedHomeworkAttachments } from './api/homework-attachment-validation-entry.mjs';
 import { createJsonStore } from './domain/json-store-entry.mjs';
 import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected } from './domain/announcements-entry.mjs';
-import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistration, parseStudyGroupSelection, resolveStudyGroupRegistration } from './domain/registration-entry.mjs';
+import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistration, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
 import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
 import { parseStudyGroupNumber } from './domain/role-command-input-entry.mjs';
@@ -274,7 +274,7 @@ db.schemaVersion = Math.max(Number(db.schemaVersion) || 1, 2);
 
 bot.action(/^studygroup:(1|2)$/, async ctx => {
   const u = normalizeUser(user(ctx.from.id));
-  const registration = resolveStudyGroupRegistration({
+  const registration = resolveStudyGroupRegistrationForUser({
     user: u,
     groupKey: ctx.match[1],
     groups: STUDY_GROUPS,
@@ -285,7 +285,6 @@ bot.action(/^studygroup:(1|2)$/, async ctx => {
     await ctx.answerCbQuery('Неизвестная учебная группа', { show_alert: true });
     return;
   }
-  Object.assign(u, registration.user);
   const selected = registration.selectedGroup;
   const verificationChatId = registration.verificationChatId;
   if (verificationChatId) {
