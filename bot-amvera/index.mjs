@@ -58,7 +58,7 @@ import { formatDailyAttendance, formatSingleLessonAttendance } from './domain/at
 import { createAttendanceHtml as buildAttendanceHtml } from './domain/attendance-report-entry.mjs';
 import { findAttendancePollRecord, findLatestAttendancePollRecord, applyAttendancePollAnswer, buildAttendancePollReport, formatAttendancePollReportMessage } from './domain/attendance-polls-entry.mjs';
 import { parseHomeworkCommand, createHomeworkRecord, appendHomework, getHomeworkCompletionState, buildHomeworkCompletionStatistics, markHomeworkCompleted, latestHomework } from './domain/homework-entry.mjs';
-import { addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction } from './domain/student-management-entry.mjs';
+import { assignStudentStudyGroupAndSave, addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction } from './domain/student-management-entry.mjs';
 import { addTelegramStudentAndSave, addNamedStudentAndSave, removeStudentAtAndSave, updateStudentContactAndSave, confirmStudentRosterImportAndSave, cancelStudentRosterImportAndSave } from './domain/student-roster-workflows-entry.mjs';
 import { createFaculty, createDirection, createCourse, hasDuplicateStructureName, parseStudyGroupLinkArguments, parseStudyGroupUnlinkArguments, formatInstitutionStructureMessage } from './domain/institution-structure-entry.mjs';
 import { createFacultyAndSave, createDirectionAndSave, createCourseAndSave, linkStudyGroupToCourseAndSave, unlinkStudyGroupFromStructureAndSave } from './domain/institution-structure-workflows-entry.mjs';
@@ -1389,6 +1389,34 @@ bot.command('appointstarosta', async ctx => {
   if (!isPrivate(ctx)) return ctx.reply('📩 Используй команду в личных сообщениях боту.');
   if (!isOwner(ctx.from.id)) return ctx.reply('❌ Команда доступна только владельцу платформы.');
   return ctx.reply('Назначение без конкретной группы отключено. Используй /setstarosta 1 или /setstarosta 2 ответом на сообщение пользователя в нужном учебном чате.');
+});
+
+
+bot.command('setstudentgroup', async ctx => {
+  if (!['group', 'supergroup'].includes(ctx.chat.type)) {
+    return ctx.reply('❌ Команду /setstudentgroup нужно выполнить в учебном чате.');
+  }
+  const target = ctx.message.reply_to_message?.from;
+  if (!target || target.is_bot) {
+    return ctx.reply('Ответь командой /setstudentgroup 1 или /setstudentgroup 2 на сообщение студента.');
+  }
+  const groupNumber = String(ctx.message.text || '').trim().split(/\\s+/)[1] || '';
+  if (groupNumber !== '1' && groupNumber !== '2') {
+    return ctx.reply('Укажи номер учебной группы: /setstudentgroup 1 или /setstudentgroup 2 (ответом на сообщение студента).');
+  }
+  const chat = db.groups[String(ctx.chat.id)];
+  if (!chat) return ctx.reply('❌ Этот чат ещё не зарегистрирован. Сначала подключи бота командой /attach.');
+  const groupName = STUDY_GROUPS[groupNumber];
+  const groups = ensureStudyGroups(chat);
+  const student = normalizeUser(user(target.id));
+  const result = assignStudentStudyGroupAndSave(
+    groups, student, groupName, ctx.chat.id, DEFAULT_INSTITUTION_ID, ctx.from.id,
+    isOwner(ctx.from.id), canManageGroup, saveDb
+  );
+  if (result.status === 'group-not-found') return ctx.reply('❌ Учебная группа не найдена в этом чате.');
+  if (result.status === 'forbidden') return ctx.reply('❌ Выбрать эту учебную группу студенту может только её староста/заместитель или разработчик.');
+  return ctx.reply('✅ Студент ' + escapeHtml(target.first_name || 'Пользователь') +
+    ' теперь закреплён за учебной группой «' + escapeHtml(groupName) + '».');
 });
 
 bot.command('setstudent', async ctx => {
