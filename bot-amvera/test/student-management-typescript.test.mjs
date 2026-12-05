@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { assignStudentStudyGroup, assignStudentStudyGroupAndSave, 
   addTelegramStudent,
   addNamedStudent,
   removeStudentAt,
@@ -306,4 +306,41 @@ test('parses student roster card, edit and page callback data safely', () => {
   assert.equal(parseStudentRosterAction('studentcard:-1'), undefined);
   assert.equal(parseStudentRosterAction('studentpage:1x'), undefined);
   assert.equal(parseStudentRosterAction('studentpage:999999999999999999999'), undefined);
+});
+
+
+test('assigns a student to the selected group and preserves manager roles', () => {
+  const group = { studyGroup: 'Группа 2', institutionId: 'inst-2' };
+  const student = { role: 'starosta', group: 'Группа 1' };
+  const result = assignStudentStudyGroup([group], student, 'Группа 2', -1002, 'default', 7, false, () => true);
+  assert.equal(result.status, 'assigned');
+  assert.equal(student.group, 'Группа 2');
+  assert.equal(student.studyGroup, 'Группа 2');
+  assert.equal(student.groupChatId, '-1002');
+  assert.equal(student.institutionId, 'inst-2');
+  assert.equal(student.role, 'starosta');
+});
+
+test('rejects unauthorized assignment and does not change the student profile', () => {
+  const student = { role: 'student', group: 'Группа 1' };
+  let saves = 0;
+  const result = assignStudentStudyGroupAndSave(
+    [{ studyGroup: 'Группа 2' }], student, 'Группа 2', -1002, 'default', 7, false, () => false,
+    () => { saves += 1; }
+  );
+  assert.equal(result.status, 'forbidden');
+  assert.equal(student.group, 'Группа 1');
+  assert.equal(saves, 0);
+});
+
+test('returns group-not-found without modifying or saving the profile', () => {
+  const student = { role: 'student', group: 'Группа 1' };
+  let saves = 0;
+  const result = assignStudentStudyGroupAndSave(
+    [], student, 'Группа 2', -1002, 'default', 7, true, () => true,
+    () => { saves += 1; }
+  );
+  assert.equal(result.status, 'group-not-found');
+  assert.equal(student.group, 'Группа 1');
+  assert.equal(saves, 0);
 });
