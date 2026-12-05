@@ -80,3 +80,37 @@ export function cancelStudentRosterImportAndSave(
   clearStudentRosterImport(user);
   save();
 }
+
+
+/** Begin a roster import in the requested chat, clearing any stale review. */
+export function beginStudentRosterImport(user: StudentUser, chatId?: string | number): void {
+  user.pendingStudentImport = true;
+  user.pendingStudentImportChatId = chatId === undefined ? '' : String(chatId);
+  delete user.pendingStudentImportReview;
+}
+
+/** Move a parsed roster into review state without changing the saved roster. */
+export function prepareStudentRosterImportReview(user: StudentUser, names: string[]): void {
+  user.pendingStudentImport = false;
+  user.pendingStudentImportReview = [...names];
+}
+
+/** Persist the start of a roster import once its caller has authorized it. */
+export function beginStudentRosterImportAndSave(
+  user: StudentUser,
+  chatId: string | number | undefined,
+  save: () => void
+): void {
+  beginStudentRosterImport(user, chatId);
+  save();
+}
+
+/** Persist a parsed roster preview while keeping confirmation as a separate action. */
+export function prepareStudentRosterImportReviewAndSave(
+  user: StudentUser,
+  names: string[],
+  save: () => void
+): void {
+  prepareStudentRosterImportReview(user, names);
+  save();
+}
