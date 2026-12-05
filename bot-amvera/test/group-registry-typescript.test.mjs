@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerGroup, removeGroup } from '../domain/.build/group-registry.js';
+import { registerGroup, removeGroup, collectRegisteredStudyGroups } from '../domain/.build/group-registry.js';
 
 test('registers a group while preserving existing data and filling missing defaults', () => {
   const existing = {
@@ -58,4 +58,24 @@ test('removes only the requested chat and persists the change', () => {
   removeGroup(db, -1, () => { saves += 1; });
   assert.deepEqual(Object.keys(db.groups), ['-2']);
   assert.equal(saves, 1);
+});
+
+
+test('collects study groups from every registered chat in registry order', () => {
+  const groups = {
+    '-1001': { title: 'Первый чат', studyGroups: ['А', 'Б'] },
+    '-1002': { title: 'Второй чат', studyGroups: ['В'] }
+  };
+  const visited = [];
+  const result = collectRegisteredStudyGroups(groups, (chat) => {
+    visited.push(chat.title);
+    return chat.studyGroups;
+  });
+
+  assert.deepEqual(visited, ['Первый чат', 'Второй чат']);
+  assert.deepEqual(result, ['А', 'Б', 'В']);
+});
+
+test('returns an empty list when no chats are registered', () => {
+  assert.deepEqual(collectRegisteredStudyGroups({}, () => []), []);
 });
