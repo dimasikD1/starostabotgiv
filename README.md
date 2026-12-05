@@ -314,3 +314,8 @@ The attendance date adapter now delegates to `utils/attendance-date.ts`, which f
 ### Typed poll command parsing
 
 The `/poll` command's payload parsing and validation now live in `domain/poll-command-input.ts`. The Telegram handler delegates to the parser and retains the existing Russian error messages, 300-character question limit, 100-character option limit, and ten-option cap. Added tests cover trimming, empty separators, minimum input, length boundaries, and option truncation. Tests and live Telegram/Amvera behavior were not executed as part of this change.
+
+
+### Typed study group registry collection
+
+The shared study-group list now uses `collectRegisteredStudyGroups` from `domain/group-registry.ts`. It preserves the previous behavior: visit registered chats in object iteration order, call the existing `ensureStudyGroups` adapter for each chat, and flatten the resulting study groups. Added tests cover ordering, flattening, and an empty registry. This change only extracts the registry traversal; it does not alter group assignment or persistence.
