@@ -446,3 +446,10 @@ export function assignStudentStudyGroupAndSave(
   if (result.status === 'assigned') save();
   return result;
 }
+
+
+/** Parse the 1|2 argument of /setstudentgroup without accepting extra tokens. */
+export function parseStudentGroupNumber(messageText: string): '1' | '2' | undefined {
+  const match = /^\/setstudentgroup(?:@\S+)?\s+([12])\s*$/i.exec(messageText.trim());
+  return match ? match[1] as '1' | '2' : undefined;
+}
