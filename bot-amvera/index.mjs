@@ -94,7 +94,7 @@ import { validateHomeworkMediaUpload } from './api/homework-media-validation-ent
 import { validateNewHomeworkAttachments, validateUpdatedHomeworkAttachments } from './api/homework-attachment-validation-entry.mjs';
 import { createJsonStore } from './domain/json-store-entry.mjs';
 import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected } from './domain/announcements-entry.mjs';
-import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistration, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
+import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistrationAndSave, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
 import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
 import { parseStudyGroupNumber } from './domain/role-command-input-entry.mjs';
@@ -1178,13 +1178,12 @@ bot.on('text', async (ctx,next) => {
   }
  }
  if (u.pendingFullName && !raw.startsWith('/')) {
-  const nameValidation = completeFullNameRegistration(u, raw);
+  const nameValidation = completeFullNameRegistrationAndSave(u, raw, saveDb);
   if (!nameValidation.ok) {
    return ctx.reply('❌ Не получилось распознать ФИО. Отправь фамилию и имя (при наличии — отчество) буквами, одним сообщением.');
   }
   const fullName = nameValidation.value;
   const verificationChatId = String(u.pendingVerificationChatId || '');
-  saveDb();
   if (verificationChatId) {
    return ctx.reply(
     '✅ ФИО сохранено: <b>' + escapeHtml(fullName) + '</b>\n\nТеперь выбери свою учебную группу:',
