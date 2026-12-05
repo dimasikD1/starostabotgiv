@@ -59,7 +59,7 @@ import { createAttendanceHtml as buildAttendanceHtml } from './domain/attendance
 import { findAttendancePollRecord, findLatestAttendancePollRecord, applyAttendancePollAnswer, buildAttendancePollReport, formatAttendancePollReportMessage } from './domain/attendance-polls-entry.mjs';
 import { parseHomeworkCommand, createHomeworkRecord, appendHomework, getHomeworkCompletionState, buildHomeworkCompletionStatistics, markHomeworkCompleted, latestHomework } from './domain/homework-entry.mjs';
 import { assignStudentStudyGroupAndSave, addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction } from './domain/student-management-entry.mjs';
-import { addTelegramStudentAndSave, addNamedStudentAndSave, removeStudentAtAndSave, updateStudentContactAndSave, confirmStudentRosterImportAndSave, cancelStudentRosterImportAndSave } from './domain/student-roster-workflows-entry.mjs';
+import { beginStudentRosterImportAndSave, prepareStudentRosterImportReviewAndSave, addTelegramStudentAndSave, addNamedStudentAndSave, removeStudentAtAndSave, updateStudentContactAndSave, confirmStudentRosterImportAndSave, cancelStudentRosterImportAndSave } from './domain/student-roster-workflows-entry.mjs';
 import { createFaculty, createDirection, createCourse, hasDuplicateStructureName, parseStudyGroupLinkArguments, parseStudyGroupUnlinkArguments, formatInstitutionStructureMessage } from './domain/institution-structure-entry.mjs';
 import { createFacultyAndSave, createDirectionAndSave, createCourseAndSave, linkStudyGroupToCourseAndSave, unlinkStudyGroupFromStructureAndSave } from './domain/institution-structure-workflows-entry.mjs';
 import { createInstitutionAndSave, deleteInstitutionAndSave, addInstitutionAdminAndSave, removeInstitutionAdminAndSave } from './domain/institution-workflows-entry.mjs';
@@ -1083,7 +1083,7 @@ bot.command('importstudents',async ctx=>{
  const u=normalizeUser(user(ctx.from.id));
  if(isPrivate(ctx)){
   if(!managedGroup(ctx.from.id))return ctx.reply('Команда доступна старосте или заместителю группы.');
-  u.pendingStudentImport=true;u.pendingStudentImportChatId='';delete u.pendingStudentImportReview;saveDb();
+  beginStudentRosterImportAndSave(u, undefined, saveDb);
   return ctx.reply('Отправь фото списка студентов или вставь ФИО текстом — по одному человеку на строку. Я покажу результат для проверки.');
  }
  if(!['group','supergroup'].includes(ctx.chat.type))return;
@@ -1091,7 +1091,7 @@ bot.command('importstudents',async ctx=>{
  if(!group)return ctx.reply('Сначала прикрепи эту группу командой /attach.');
  if(!canManageChat(ctx.from.id,ctx.chat.id))
   return ctx.reply('❌ Импортировать список может только староста или заместитель этой группы.');
- u.pendingStudentImport=true;u.pendingStudentImportChatId=String(ctx.chat.id);delete u.pendingStudentImportReview;saveDb();
+ beginStudentRosterImportAndSave(u, ctx.chat.id, saveDb);
  return ctx.reply('📋 Отправь список ФИО ответом на это сообщение (по одному человеку на строку) или прикрепи фото списка ответом на это сообщение. Для отмены: /cancel.');
 });
 // Импорт списка студентов обычным текстом в личных сообщениях.
@@ -1150,7 +1150,7 @@ bot.on('text', async (ctx,next) => {
    return ctx.reply('❌ Нет прав импортировать список в эту группу.');
   const names=parseStudentNames(raw);
   if(!names.length)return ctx.reply('Не удалось распознать ФИО. Ответь на сообщение бота списком: по одному ФИО на строку.');
-  u.pendingStudentImport=false;u.pendingStudentImportReview=names;saveDb();
+  prepareStudentRosterImportReviewAndSave(u, names, saveDb);
   return ctx.reply(formatStudentImportPreview(String(group.title||''),names,true),{parse_mode:'HTML',...importPreviewKeyboard()});
  }
  if(!isPrivate(ctx))return next();
@@ -1226,7 +1226,7 @@ bot.on('text', async (ctx,next) => {
   if(!g){cancelStudentRosterImportAndSave(u,saveDb);return ctx.reply('❌ Не найдена группа, где ты староста или заместитель.');}
   const names=parseStudentNames(raw);
   if(!names.length)return ctx.reply('Не удалось распознать ФИО. Отправь по одному имени на строку, например:\nИванов Иван Иванович\nПетров Пётр Сергеевич');
-  u.pendingStudentImportReview=names;u.pendingStudentImport=false;saveDb();
+  prepareStudentRosterImportReviewAndSave(u, names, saveDb);
   return ctx.reply(formatStudentImportPreview(String(g.title||''),names),{parse_mode:'HTML',...importPreviewKeyboard()});
  }
 });
