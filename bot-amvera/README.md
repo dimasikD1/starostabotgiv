@@ -102,3 +102,6 @@ The `announcechat:<chatId>` callback also uses a typed membership check in `doma
 ## Typed student roster import state
 
 The start of a student roster import and the transition from parsed text to a review preview are handled by typed workflows in `domain/student-roster-workflows.ts`. The Telegram entry point retains chat permission checks and message delivery; the domain workflow owns pending-state changes and persists them once. Tests cover private/group chat binding, stale-preview cleanup, preview isolation, and save counts.
+
+
+Student contact edit prompts are also managed by typed workflows: beginning an edit stores the field/index pair, while cancellation clears only that pending contact edit and preserves unrelated student-import state. The runtime keeps the permission checks and Telegram prompts.
