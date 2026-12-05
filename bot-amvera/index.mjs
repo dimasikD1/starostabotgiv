@@ -58,7 +58,7 @@ import { formatDailyAttendance, formatSingleLessonAttendance } from './domain/at
 import { createAttendanceHtml as buildAttendanceHtml } from './domain/attendance-report-entry.mjs';
 import { findAttendancePollRecord, findLatestAttendancePollRecord, applyAttendancePollAnswer, buildAttendancePollReport, formatAttendancePollReportMessage } from './domain/attendance-polls-entry.mjs';
 import { parseHomeworkCommand, createHomeworkRecord, appendHomework, getHomeworkCompletionState, buildHomeworkCompletionStatistics, markHomeworkCompleted, latestHomework } from './domain/homework-entry.mjs';
-import { assignStudentStudyGroupAndSave, addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction } from './domain/student-management-entry.mjs';
+import { assignStudentStudyGroupAndSave, addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction, parseStudentGroupNumber } from './domain/student-management-entry.mjs';
 import { updateStudentContactWorkflowAndSave, beginStudentContactEditAndSave, cancelStudentContactEditAndSave, beginStudentRosterImportAndSave, prepareStudentRosterImportReviewAndSave, addTelegramStudentAndSave, addNamedStudentAndSave, removeStudentAtAndSave, confirmStudentRosterImportAndSave, cancelStudentRosterImportAndSave } from './domain/student-roster-workflows-entry.mjs';
 import { createFaculty, createDirection, createCourse, hasDuplicateStructureName, parseStudyGroupLinkArguments, parseStudyGroupUnlinkArguments, formatInstitutionStructureMessage } from './domain/institution-structure-entry.mjs';
 import { createFacultyAndSave, createDirectionAndSave, createCourseAndSave, linkStudyGroupToCourseAndSave, unlinkStudyGroupFromStructureAndSave } from './domain/institution-structure-workflows-entry.mjs';
@@ -1397,8 +1397,8 @@ bot.command('setstudentgroup', async ctx => {
   if (!target || target.is_bot) {
     return ctx.reply('Ответь командой /setstudentgroup 1 или /setstudentgroup 2 на сообщение студента.');
   }
-  const groupNumber = String(ctx.message.text || '').trim().split(/\s+/)[1] || '';
-  if (groupNumber !== '1' && groupNumber !== '2') {
+  const groupNumber = parseStudentGroupNumber(String(ctx.message.text || ''));
+  if (!groupNumber) {
     return ctx.reply('Укажи номер учебной группы: /setstudentgroup 1 или /setstudentgroup 2 (ответом на сообщение студента).');
   }
   const chat = db.groups[String(ctx.chat.id)];
