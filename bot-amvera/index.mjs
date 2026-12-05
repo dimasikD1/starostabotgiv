@@ -66,7 +66,7 @@ import { createInstitutionAndSave, deleteInstitutionAndSave, addInstitutionAdmin
 import { isInstitutionAdminId, addInstitutionAdmin, removeInstitutionAdmin, listInstitutionAdmins, checkInstitutionAccess } from './domain/institution-admins-entry.mjs';
 import { listInstitutions, createInstitution, deleteInstitution } from './domain/institutions-entry.mjs';
 import { ensureStudyGroups as ensureStudyGroupsData } from './domain/study-groups-entry.mjs';
-import { registerGroup as registerGroupData, removeGroup as removeGroupData } from './domain/group-registry-entry.mjs';
+import { registerGroup as registerGroupData, removeGroup as removeGroupData, collectRegisteredStudyGroups } from './domain/group-registry-entry.mjs';
 import { escapeHtml } from './utils/html-entry.mjs';
 
 import { resolveTimeZone, formatDateInTimeZone, getTimeZoneParts } from './utils/time-zone-entry.mjs';
@@ -368,7 +368,7 @@ function ensureStudyGroups(chat) {
  }
  return result.groups;
 }
-function allStudyGroups() { return Object.values(db.groups).flatMap(chat=>ensureStudyGroups(chat)); }
+function allStudyGroups() { return collectRegisteredStudyGroups(db.groups, ensureStudyGroups); }
 const {
   canManageGroup,
   managedStudyGroups,
