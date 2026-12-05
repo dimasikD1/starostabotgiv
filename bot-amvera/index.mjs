@@ -59,7 +59,7 @@ import { createAttendanceHtml as buildAttendanceHtml } from './domain/attendance
 import { findAttendancePollRecord, findLatestAttendancePollRecord, applyAttendancePollAnswer, buildAttendancePollReport, formatAttendancePollReportMessage } from './domain/attendance-polls-entry.mjs';
 import { parseHomeworkCommand, createHomeworkRecord, appendHomework, getHomeworkCompletionState, buildHomeworkCompletionStatistics, markHomeworkCompleted, latestHomework } from './domain/homework-entry.mjs';
 import { assignStudentStudyGroupAndSave, addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction } from './domain/student-management-entry.mjs';
-import { beginStudentRosterImportAndSave, prepareStudentRosterImportReviewAndSave, addTelegramStudentAndSave, addNamedStudentAndSave, removeStudentAtAndSave, updateStudentContactAndSave, confirmStudentRosterImportAndSave, cancelStudentRosterImportAndSave } from './domain/student-roster-workflows-entry.mjs';
+import { beginStudentContactEditAndSave, cancelStudentContactEditAndSave, beginStudentRosterImportAndSave, prepareStudentRosterImportReviewAndSave, addTelegramStudentAndSave, addNamedStudentAndSave, removeStudentAtAndSave, updateStudentContactAndSave, confirmStudentRosterImportAndSave, cancelStudentRosterImportAndSave } from './domain/student-roster-workflows-entry.mjs';
 import { createFaculty, createDirection, createCourse, hasDuplicateStructureName, parseStudyGroupLinkArguments, parseStudyGroupUnlinkArguments, formatInstitutionStructureMessage } from './domain/institution-structure-entry.mjs';
 import { createFacultyAndSave, createDirectionAndSave, createCourseAndSave, linkStudyGroupToCourseAndSave, unlinkStudyGroupFromStructureAndSave } from './domain/institution-structure-workflows-entry.mjs';
 import { createInstitutionAndSave, deleteInstitutionAndSave, addInstitutionAdminAndSave, removeInstitutionAdminAndSave } from './domain/institution-workflows-entry.mjs';
@@ -1205,8 +1205,8 @@ bot.on('text', async (ctx,next) => {
  if(u.pendingStudentField){
   const pending=u.pendingStudentField;
   const g=managedGroup(ctx.from.id);
-  if(!g||!g.students[pending.index]){delete u.pendingStudentField;saveDb();return ctx.reply('❌ Студент не найден. Открой /students и попробуй снова.');}
-  if(raw.toLowerCase()==='/cancel'){delete u.pendingStudentField;saveDb();return ctx.reply('Изменение отменено.');}
+  if(!g||!g.students[pending.index]){cancelStudentContactEditAndSave(u,saveDb);return ctx.reply('❌ Студент не найден. Открой /students и попробуй снова.');}
+  if(raw.toLowerCase()==='/cancel'){cancelStudentContactEditAndSave(u,saveDb);return ctx.reply('Изменение отменено.');}
   const normalized=parseStudentContactInput(pending.type,raw);
   if(!normalized.ok){
    return ctx.reply(normalized.field==='username'
@@ -1856,7 +1856,7 @@ bot.action(/^studentedit:(username|phone):(\d+)$/,async ctx=>{
  if(!isPrivate(ctx))return ctx.answerCbQuery('Только в личных сообщениях.');
  const g=managedGroup(ctx.from.id);if(!g)return ctx.answerCbQuery('Группа не найдена.');
  const action=parseStudentRosterAction(String(ctx.callbackQuery?.data||''));if(!action||action.type!=='edit')return ctx.answerCbQuery('Некорректная кнопка.');const type=action.field,i=action.index;if(!g.students[i])return ctx.answerCbQuery('Студент не найден.');
- const u=normalizeUser(user(ctx.from.id));u.pendingStudentField={type,index:i};saveDb();
+ const u=normalizeUser(user(ctx.from.id));beginStudentContactEditAndSave(u,i,type,saveDb);
  await ctx.answerCbQuery();
  return ctx.reply(type==='username'?'✏️ Отправь username студента (например, @username). Чтобы очистить — отправь прочерк.':'📞 Отправь номер телефона в международном формате (например, +37255555555). Чтобы очистить — отправь прочерк.\nУказывай номер только если студент сам согласился его передать.\nДля отмены: /cancel');
 });
