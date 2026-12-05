@@ -157,3 +157,17 @@ export function applyStudyGroupSelectionAndSave<T extends Record<string, unknown
   save();
   return user;
 }
+
+/** Resolve a group callback and apply its prepared profile state to the live user. */
+export function resolveStudyGroupRegistrationForUser<T extends Record<string, unknown>>(input: {
+  user: T;
+  groupKey: unknown;
+  groups: Record<string, string>;
+  linkedGroups: readonly StudyGroupRegistrationRecord[];
+  defaultInstitutionId?: string;
+}): StudyGroupRegistrationResult<T> | undefined {
+  const result = resolveStudyGroupRegistration(input);
+  if (!result) return undefined;
+  Object.assign(input.user, result.user);
+  return { ...result, user: input.user };
+}
