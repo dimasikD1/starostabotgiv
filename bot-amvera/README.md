@@ -105,3 +105,6 @@ The start of a student roster import and the transition from parsed text to a re
 
 
 Student contact edit prompts are also managed by typed workflows: beginning an edit stores the field/index pair, while cancellation clears only that pending contact edit and preserves unrelated student-import state. The runtime keeps the permission checks and Telegram prompts.
+
+
+Contact-field updates now use one typed workflow that validates the target record, changes the selected field, clears the pending edit state, and persists once. If the student record no longer exists, the workflow does not save or clear state; the Telegram handler then cancels the stale edit explicitly.
