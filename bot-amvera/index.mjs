@@ -431,7 +431,7 @@ async function show(ctx, days, offset, range) {
     return ctx.reply(
       'Выбери корректную учебную группу, чтобы загрузить расписание:',
       Markup.inlineKeyboard(buildScheduleGroupKeyboard(STUDY_GROUPS['2'], STUDY_GROUPS['1'])
-        .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData)))
+        .map(row => row.map(button => Markup.button.callback(button.text, button.callbackData))))
     );
   }
   await ctx.reply('⏳ Загружаю расписание для «' + view.group + '»…');
