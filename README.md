@@ -329,3 +329,8 @@ Added a typed workflow for assigning a student to one of the study groups regist
 ### Domain build boundary fix
 
 The TypeScript domain build failed because `homework-message.ts` imported `utils/html.ts` outside the configured domain `rootDir`. The homework formatter now uses a small private HTML-escaping helper with the same escaping behavior, removing the cross-root dependency without changing its output contract. This keeps the domain build layout and generated module paths unchanged.
+
+### Typed study-group callback workflow
+
+Обработка callback выбора учебной группы теперь использует `resolveStudyGroupRegistrationForUser()`: типизированный модуль проверяет ключ группы, подготавливает связанные поля профиля и применяет результат к текущему объекту пользователя до Telegram-проверки. Неизвестный callback не меняет профиль. Снятие ограничений участника, уведомления исходного чата и сохранение базы остаются в прежнем порядке в `index.mjs`, чтобы не менять внешние побочные эффекты.
+
