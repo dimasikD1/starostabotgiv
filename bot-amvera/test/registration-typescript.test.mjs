@@ -7,6 +7,7 @@ import {
   shouldPromptStudyGroup,
   getSavedStudyGroup,
   completeFullNameRegistration,
+  completeFullNameRegistrationAndSave,
   parseStudyGroupSelection,
   resolveStudyGroupRegistrationForUser
 } from '../domain/.build/registration.js';
@@ -182,4 +183,25 @@ test('does not mutate the live user for an unknown group callback', () => {
   });
   assert.equal(result, undefined);
   assert.deepEqual(user, { role: 'student', group: 'Старая группа' });
+});
+
+
+test('persists a valid full-name registration exactly once', () => {
+  const user = { fullName: '', pendingFullName: true };
+  let saves = 0;
+  const result = completeFullNameRegistrationAndSave(user, '  иВАНОВ   иВАН  ', () => saves++);
+  assert.deepEqual(result, { ok: true, value: 'Иванов Иван' });
+  assert.equal(user.fullName, 'Иванов Иван');
+  assert.equal(user.pendingFullName, false);
+  assert.equal(saves, 1);
+});
+
+test('does not persist or mutate an invalid full-name registration', () => {
+  const user = { fullName: '', pendingFullName: true };
+  let saves = 0;
+  const result = completeFullNameRegistrationAndSave(user, 'Иван', () => saves++);
+  assert.equal(result.ok, false);
+  assert.equal(user.fullName, '');
+  assert.equal(user.pendingFullName, true);
+  assert.equal(saves, 0);
 });
