@@ -6,5 +6,6 @@ export {
   getSavedStudyGroup,
   completeFullNameRegistration,
   parseStudyGroupSelection,
-  resolveStudyGroupRegistration
+  resolveStudyGroupRegistration,
+  resolveStudyGroupRegistrationForUser
 } from './.build/registration.js';
