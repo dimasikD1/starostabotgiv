@@ -7,7 +7,8 @@ import {
   shouldPromptStudyGroup,
   getSavedStudyGroup,
   completeFullNameRegistration,
-  parseStudyGroupSelection
+  parseStudyGroupSelection,
+  resolveStudyGroupRegistrationForUser
 } from '../domain/.build/registration.js';
 
 test('validates and normalizes full names using the existing registration rules', () => {
@@ -142,7 +143,7 @@ test('persists a selected study group once and preserves manager role', () => {
   assert.equal(saves, 1);
 });
 
-test('persists an unlinked student group using the default institution', () => {
+test('persists an unlinked student group without linked institution metadata', () => {
   const user = { role: '', fullName: 'Иван Иванов' };
   let saves = 0;
   applyStudyGroupSelectionAndSave(user, 'Group 1', undefined, 'inst_default', () => saves++);
@@ -150,4 +151,35 @@ test('persists an unlinked student group using the default institution', () => {
   assert.equal(user.group, 'Group 1');
   assert.equal(user.institutionId, undefined);
   assert.equal(saves, 1);
+});
+
+
+test('applies resolved group callback state to the live user before Telegram verification', () => {
+  const user = { role: 'student', pendingVerificationChatId: '-100123', pendingVerificationChatTitle: 'Исходная группа' };
+  const result = resolveStudyGroupRegistrationForUser({
+    user,
+    groupKey: '2',
+    groups: { '1': 'Группа 1', '2': 'Группа 2' },
+    linkedGroups: [{ studyGroup: 'Группа 2', chatId: -100456, institutionId: 'inst_2' }]
+  });
+  assert.ok(result);
+  assert.equal(result.user, user);
+  assert.equal(user.group, 'Группа 2');
+  assert.equal(user.groupChatId, '-100456');
+  assert.equal(user.institutionId, 'inst_2');
+  assert.equal(result.verificationChatId, '-100123');
+  assert.equal(result.requiresVerification, true);
+  assert.equal(user.pendingVerificationChatTitle, 'Исходная группа');
+});
+
+test('does not mutate the live user for an unknown group callback', () => {
+  const user = { role: 'student', group: 'Старая группа' };
+  const result = resolveStudyGroupRegistrationForUser({
+    user,
+    groupKey: '9',
+    groups: { '1': 'Группа 1', '2': 'Группа 2' },
+    linkedGroups: []
+  });
+  assert.equal(result, undefined);
+  assert.deepEqual(user, { role: 'student', group: 'Старая группа' });
 });
