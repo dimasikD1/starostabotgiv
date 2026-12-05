@@ -355,6 +355,7 @@ test('cancellation is safe when no student roster import is active', () => {
 
 
 import {
+  updateStudentContactWorkflowAndSave,
   beginStudentContactEditAndSave,
   cancelStudentContactEditAndSave,
   beginStudentRosterImportAndSave,
@@ -427,4 +428,26 @@ test('cancels a contact edit without touching unrelated pending workflows', () =
   assert.equal(user.pendingStudentImportChatId, '-100');
   assert.equal(user.fullName, 'Keep profile');
   assert.equal(saves, 1);
+});
+
+
+test('updates a contact field, clears pending edit state, and saves once', () => {
+  const group = { students: [{ name: 'Иван Иванов', username: 'old_name' }] };
+  const user = { pendingStudentField: { type: 'username', index: 0 }, fullName: 'Keep profile' };
+  let saves = 0;
+  const updated = updateStudentContactWorkflowAndSave(group, user, 0, 'username', 'new_name', () => saves++);
+  assert.equal(updated?.username, 'new_name');
+  assert.equal('pendingStudentField' in user, false);
+  assert.equal(user.fullName, 'Keep profile');
+  assert.equal(saves, 1);
+});
+
+test('does not save or clear pending edit when the target student is missing', () => {
+  const group = { students: [] };
+  const user = { pendingStudentField: { type: 'phone', index: 4 } };
+  let saves = 0;
+  const updated = updateStudentContactWorkflowAndSave(group, user, 4, 'phone', '+37255555555', () => saves++);
+  assert.equal(updated, undefined);
+  assert.deepEqual(user.pendingStudentField, { type: 'phone', index: 4 });
+  assert.equal(saves, 0);
 });
