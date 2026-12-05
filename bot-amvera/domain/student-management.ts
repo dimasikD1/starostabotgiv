@@ -390,3 +390,52 @@ export function parseStudentRosterAction(data: string): StudentRosterAction | un
   }
   return undefined;
 }
+
+
+export type StudentGroupAssignmentResult =
+  | { status: 'assigned'; group: StudentRosterGroup }
+  | { status: 'group-not-found' }
+  | { status: 'forbidden' };
+
+/** Assign a student to one study group within the current chat, preserving manager roles. */
+export function assignStudentStudyGroup(
+  groups: StudentRosterGroup[],
+  student: StudentUser,
+  groupName: string,
+  chatId: string | number,
+  defaultInstitutionId: string,
+  actorId: string | number,
+  isOwner: boolean,
+  canManage: (actorId: string | number, group: StudentRosterGroup) => boolean
+): StudentGroupAssignmentResult {
+  const group = groups.find(item => item.studyGroup === groupName);
+  if (!group) return { status: 'group-not-found' };
+  if (!isOwner && !canManage(actorId, group)) return { status: 'forbidden' };
+
+  student.group = groupName;
+  student.studyGroup = groupName;
+  student.groupChatId = String(chatId);
+  student.institutionId = String(group.institutionId || defaultInstitutionId);
+  if (student.role !== 'starosta' && student.role !== 'zam') student.role = 'student';
+
+  return { status: 'assigned', group };
+}
+
+/** Persist a successful student-to-group assignment exactly once. */
+export function assignStudentStudyGroupAndSave(
+  groups: StudentRosterGroup[],
+  student: StudentUser,
+  groupName: string,
+  chatId: string | number,
+  defaultInstitutionId: string,
+  actorId: string | number,
+  isOwner: boolean,
+  canManage: (actorId: string | number, group: StudentRosterGroup) => boolean,
+  save: () => void
+): StudentGroupAssignmentResult {
+  const result = assignStudentStudyGroup(
+    groups, student, groupName, chatId, defaultInstitutionId, actorId, isOwner, canManage
+  );
+  if (result.status === 'assigned') save();
+  return result;
+}
