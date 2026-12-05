@@ -20,5 +20,6 @@ export { assignStudentStudyGroup, assignStudentStudyGroupAndSave,
   formatStudentCardText,
   parseStudentNameArgument,
   parseStudentContactInput,
-  parseStudentRosterAction
+  parseStudentRosterAction,
+  parseStudentGroupNumber
 } from './.build/student-management.js';
