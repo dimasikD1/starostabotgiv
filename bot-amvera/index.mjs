@@ -56,6 +56,7 @@ import { buildAttendanceLessonKey, classifyAttendance, setLessonAttendanceStatus
 import { buildMiniAppGroupData } from './domain/miniapp-data-entry.mjs';
 import { formatDailyAttendance, formatSingleLessonAttendance } from './domain/attendance-presentation-entry.mjs';
 import { createAttendanceHtml as buildAttendanceHtml } from './domain/attendance-report-entry.mjs';
+import { beginAttendanceHtmlExportAndSave, cancelAttendanceHtmlExportAndSave, consumeAttendanceHtmlExportAndSave } from './domain/attendance-html-workflows-entry.mjs';
 import { findAttendancePollRecord, findLatestAttendancePollRecord, applyAttendancePollAnswer, buildAttendancePollReport, formatAttendancePollReportMessage } from './domain/attendance-polls-entry.mjs';
 import { parseHomeworkCommand, createHomeworkRecord, appendHomework, getHomeworkCompletionState, buildHomeworkCompletionStatistics, markHomeworkCompleted, latestHomework } from './domain/homework-entry.mjs';
 import { assignStudentStudyGroupAndSave, addTelegramStudent, addNamedStudent, removeStudentAt, updateStudentField, assignStudyGroupRole, clearStudyGroupRoles, setStudentRole, normalizeStudentUsername, normalizeStudentPhone, assignStudyGroupRoleByNumber, removeGroupRolesAndSetStudent, getStudentRosterPage, getStudentCard, replaceStudentRoster, parseStudentRemovalIndex, formatStudentRosterSummary, formatStudentCardText, parseStudentNameArgument, parseStudentContactInput, parseStudentRosterAction, parseStudentGroupNumber } from './domain/student-management-entry.mjs';
@@ -1458,9 +1459,7 @@ bot.command(['attendanceweb', 'html'], async ctx => {
  if (!g) return ctx.reply('❌ Команда доступна старосте или заместителю прикреплённой группы.');
  const u = normalizeUser(user(ctx.from.id));
  // Закрепляем группу до конца экспорта: права владельца не должны переключать отчёт на другую группу.
- u.pendingAttendanceHtml = true;
- u.pendingAttendanceHtmlGroupId = String(g.chatId) + '::' + String(g.studyGroup || g.title);
- saveDb();
+ beginAttendanceHtmlExportAndSave(u, String(g.chatId) + '::' + String(g.studyGroup || g.title), saveDb);
  return ctx.reply(
   '📄 <b>Сформировать файл посещаемости?</b>\n\nБот отправит HTML-файл со всеми сохранёнными датами и отметками только в этот личный чат. Файл не будет опубликован в интернете. Убедись, что имеешь право хранить и использовать данные студентов.',
   { parse_mode: 'HTML', ...Markup.inlineKeyboard([[Markup.button.callback('✅ Создать HTML-файл', 'attendanceweb:confirm')], [Markup.button.callback('❌ Отмена', 'attendanceweb:cancel')]]) }
@@ -1469,9 +1468,7 @@ bot.command(['attendanceweb', 'html'], async ctx => {
 bot.action('attendanceweb:cancel', async ctx => {
  if (!isPrivate(ctx)) return ctx.answerCbQuery();
  const u = normalizeUser(user(ctx.from.id));
- delete u.pendingAttendanceHtml;
- delete u.pendingAttendanceHtmlGroupId;
- saveDb();
+ cancelAttendanceHtmlExportAndSave(u, saveDb);
  await ctx.answerCbQuery('Отменено');
  return ctx.editMessageText('❌ Создание файла отменено.');
 });
@@ -1490,13 +1487,11 @@ bot.action('attendanceweb:confirm', async ctx => {
 bot.action(/^attendanceweb:period:(week|month|all)$/,async ctx=>{
  if(!isPrivate(ctx))return ctx.answerCbQuery('Открой бота в личке.');
  const u=normalizeUser(user(ctx.from.id));
- if(!u.pendingAttendanceHtml)return ctx.answerCbQuery('Запрос устарел.');
- const selectedGroupId = u.pendingAttendanceHtmlGroupId || '';
+ const request = consumeAttendanceHtmlExportAndSave(u, saveDb);
+ if(!request.active)return ctx.answerCbQuery('Запрос устарел.');
+ const selectedGroupId = request.groupId;
  const g = managedGroup(ctx.from.id, selectedGroupId);
  const period = ctx.match[1];
- delete u.pendingAttendanceHtml;
- delete u.pendingAttendanceHtmlGroupId;
- saveDb();
  if(!g)return ctx.answerCbQuery('Группа не найдена.');
  await ctx.answerCbQuery('Формирую файл…');
  try{
