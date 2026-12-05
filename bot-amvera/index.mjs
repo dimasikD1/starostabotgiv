@@ -94,7 +94,7 @@ import { validateHomeworkMediaUpload } from './api/homework-media-validation-ent
 import { validateNewHomeworkAttachments, validateUpdatedHomeworkAttachments } from './api/homework-attachment-validation-entry.mjs';
 import { createJsonStore } from './domain/json-store-entry.mjs';
 import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected } from './domain/announcements-entry.mjs';
-import { validateAndNormalizeFullName, applyStudyGroupSelection, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistration, parseStudyGroupSelection, resolveStudyGroupRegistration } from './domain/registration-entry.mjs';
+import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistration, parseStudyGroupSelection, resolveStudyGroupRegistration } from './domain/registration-entry.mjs';
 import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
 import { parseStudyGroupNumber } from './domain/role-command-input-entry.mjs';
@@ -999,8 +999,7 @@ bot.command('group', async ctx => {
     );
   }
   const linkedGroup = allStudyGroups().find(g => String(g.studyGroup || '') === selected);
-  Object.assign(user(ctx.from.id), applyStudyGroupSelection(user(ctx.from.id), selected, linkedGroup, DEFAULT_INSTITUTION_ID));
-  saveDb();
+  applyStudyGroupSelectionAndSave(user(ctx.from.id), selected, linkedGroup, DEFAULT_INSTITUTION_ID, saveDb);
   await ctx.reply('✅ Группа сохранена: «' + selected + '»', menuFor(ctx));
 });
 
