@@ -58,3 +58,11 @@ export function removeGroup(
   delete db.groups[String(chatId)];
   saveDb();
 }
+
+
+export function collectRegisteredStudyGroups<TGroup extends Record<string, unknown>, TStudyGroup>(
+  groups: Record<string, TGroup>,
+  ensureStudyGroups: (group: TGroup) => TStudyGroup[]
+): TStudyGroup[] {
+  return Object.values(groups).flatMap((group) => ensureStudyGroups(group));
+}
