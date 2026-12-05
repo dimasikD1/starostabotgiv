@@ -114,3 +114,24 @@ export function prepareStudentRosterImportReviewAndSave(
   prepareStudentRosterImportReview(user, names);
   save();
 }
+
+
+/** Start editing a student's contact field and persist the pending prompt. */
+export function beginStudentContactEditAndSave(
+  user: StudentUser,
+  index: number,
+  field: StudentField,
+  save: () => void
+): void {
+  user.pendingStudentField = { type: field, index };
+  save();
+}
+
+/** Cancel a pending student contact edit and persist the cleared state. */
+export function cancelStudentContactEditAndSave(
+  user: StudentUser,
+  save: () => void
+): void {
+  delete user.pendingStudentField;
+  save();
+}
