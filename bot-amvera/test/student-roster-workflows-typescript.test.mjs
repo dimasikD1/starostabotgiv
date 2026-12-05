@@ -352,3 +352,51 @@ test('cancellation is safe when no student roster import is active', () => {
   assert.deepEqual(user, { fullName: 'Keep profile', pendingStudentField: { index: 0, type: 'phone' } });
   assert.equal(saves, 1);
 });
+
+
+import {
+  beginStudentRosterImportAndSave,
+  prepareStudentRosterImportReviewAndSave
+} from '../../.test-build/domain-user/student-roster-workflows.js';
+
+test('begins a roster import in the requested chat and clears stale review state', () => {
+  const user = {
+    pendingStudentImport: false,
+    pendingStudentImportChatId: '-1',
+    pendingStudentImportReview: ['Stale'],
+    fullName: 'Keep profile'
+  };
+  let saves = 0;
+  beginStudentRosterImportAndSave(user, -100, () => saves++);
+  assert.equal(user.pendingStudentImport, true);
+  assert.equal(user.pendingStudentImportChatId, '-100');
+  assert.equal('pendingStudentImportReview' in user, false);
+  assert.equal(user.fullName, 'Keep profile');
+  assert.equal(saves, 1);
+});
+
+test('begins a private roster import with an empty chat binding', () => {
+  const user = { pendingStudentImportChatId: '-100' };
+  let saves = 0;
+  beginStudentRosterImportAndSave(user, undefined, () => saves++);
+  assert.equal(user.pendingStudentImport, true);
+  assert.equal(user.pendingStudentImportChatId, '');
+  assert.equal(saves, 1);
+});
+
+test('prepares an import preview without replacing the saved student roster', () => {
+  const user = {
+    pendingStudentImport: true,
+    students: ['Existing student'],
+    pendingStudentImportChatId: '-100'
+  };
+  const names = ['Иван Иванов', 'Анна Петрова'];
+  let saves = 0;
+  prepareStudentRosterImportReviewAndSave(user, names, () => saves++);
+  names.push('Later mutation');
+  assert.equal(user.pendingStudentImport, false);
+  assert.deepEqual(user.pendingStudentImportReview, ['Иван Иванов', 'Анна Петрова']);
+  assert.deepEqual(user.students, ['Existing student']);
+  assert.equal(user.pendingStudentImportChatId, '-100');
+  assert.equal(saves, 1);
+});
