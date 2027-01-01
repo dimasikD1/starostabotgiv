@@ -350,3 +350,6 @@ The TypeScript domain build failed because `homework-message.ts` imported `utils
 ### Typed owner announcement delivery workflow
 
 The pending owner-announcement flow now lives in `domain/announcements.ts`. The TypeScript workflow validates text, handles cancellation and slash commands, rechecks that the selected Telegram chat is still registered, and clears the pending target only after cancellation, a stale target, or successful delivery. If Telegram delivery fails, the pending target is preserved so the owner can retry. The Telegraf adapter continues to enforce private-chat/owner authorization and supplies Telegram delivery, HTML escaping, and persistence dependencies. Added tests cover cancellation, invalid input, stale targets, successful delivery, and retry-safe delivery failures.
+
+
+На следующем этапе в типизированный модуль объявлений вынесена проверка выбора целевого Telegram-чата и установка ожидающего адресата. Telegraf-адаптер сохраняет проверку владельца и личного чата, а доменная функция повторно проверяет регистрацию выбранного чата перед изменением состояния. Добавлен отдельный тест успешного выбора и отказа для отключённого чата.
