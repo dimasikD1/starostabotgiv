@@ -94,7 +94,7 @@ import { validateMiniAppHomeworkFields, validateMiniAppAttendanceMark, validateH
 import { validateHomeworkMediaUpload } from './api/homework-media-validation-entry.mjs';
 import { validateNewHomeworkAttachments, validateUpdatedHomeworkAttachments } from './api/homework-attachment-validation-entry.mjs';
 import { createJsonStore } from './domain/json-store-entry.mjs';
-import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected, processPendingOwnerAnnouncement } from './domain/announcements-entry.mjs';
+import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected, processPendingOwnerAnnouncement, selectOwnerAnnouncementChat } from './domain/announcements-entry.mjs';
 import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistrationAndSave, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
 import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
@@ -1985,10 +1985,9 @@ bot.action(/^announcechat:(-?\d+)$/, async ctx => {
   if (!isOwner(ctx.from.id)) return ctx.answerCbQuery('Недостаточно прав.', { show_alert: true });
   if (!isPrivate(ctx)) return ctx.answerCbQuery('Открой выбор в личных сообщениях с ботом.', { show_alert: true });
   const chatId = String(ctx.match[1]);
-  const exists = isAnnouncementChatConnected(db.groups || {}, chatId);
-  if (!exists) return ctx.answerCbQuery('Чат больше не подключён.', { show_alert: true });
   const u = normalizeUser(user(ctx.from.id));
-  u.pendingAnnouncementChatId = chatId;
+  const selection = selectOwnerAnnouncementChat(u, db.groups || {}, chatId);
+  if (!selection.ok) return ctx.answerCbQuery('Чат больше не подключён.', { show_alert: true });
   saveDb();
   await ctx.answerCbQuery('Чат выбран');
   return ctx.editMessageText('✍️ Отправь следующим сообщением текст объявления. Оно будет опубликовано в выбранном чате. Для отмены отправь /cancel.');
