@@ -93,3 +93,67 @@ export function isAnnouncementChatConnected(
 ): boolean {
   return Object.entries(groups || {}).some(([id, group]) => String(group?.chatId || id) === String(chatId));
 }
+
+
+export interface PendingAnnouncementUser {
+  pendingAnnouncementChatId?: unknown;
+}
+
+export type PendingAnnouncementResult =
+  | { status: 'cancelled' }
+  | { status: 'command' }
+  | { status: 'empty' }
+  | { status: 'too-long' }
+  | { status: 'chat-disconnected'; chatId: string }
+  | { status: 'sent'; chatId: string }
+  | { status: 'send-failed'; chatId: string; error: unknown };
+
+export interface PendingAnnouncementDependencies {
+  groups: Record<string, AnnouncementChatGroup | null | undefined>;
+  save(): void;
+  sendMessage(chatId: string, message: string): Promise<void>;
+  escapeHtml(value: string): string;
+}
+
+/**
+ * Handles the pending owner-announcement state without coupling it to Telegraf.
+ * The pending target is cleared only on cancellation, stale target, or successful send.
+ */
+export async function processPendingOwnerAnnouncement(
+  user: PendingAnnouncementUser,
+  raw: string,
+  dependencies: PendingAnnouncementDependencies
+): Promise<PendingAnnouncementResult> {
+  if (raw.toLowerCase() === '/cancel') {
+    delete user.pendingAnnouncementChatId;
+    dependencies.save();
+    return { status: 'cancelled' };
+  }
+
+  if (raw.startsWith('/')) return { status: 'command' };
+
+  const validation = normalizeAnnouncementText(raw);
+  if (!validation.ok) {
+    return { status: validation.reason === 'empty' ? 'empty' : 'too-long' };
+  }
+
+  const chatId = String(user.pendingAnnouncementChatId ?? '');
+  if (!isAnnouncementChatConnected(dependencies.groups, chatId)) {
+    delete user.pendingAnnouncementChatId;
+    dependencies.save();
+    return { status: 'chat-disconnected', chatId };
+  }
+
+  try {
+    await dependencies.sendMessage(
+      chatId,
+      formatAnnouncementMessage(validation.text, 'Объявление', dependencies.escapeHtml)
+    );
+  } catch (error) {
+    return { status: 'send-failed', chatId, error };
+  }
+
+  delete user.pendingAnnouncementChatId;
+  dependencies.save();
+  return { status: 'sent', chatId };
+}
