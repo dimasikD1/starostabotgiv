@@ -6,7 +6,8 @@ import {
   appendAnnouncement,
   formatAnnouncementMessage,
   buildAnnouncementChatKeyboardRows,
-  isAnnouncementChatConnected
+  isAnnouncementChatConnected,
+  processPendingOwnerAnnouncement
 } from '../domain/.build/announcements.js';
 
 const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -86,4 +87,86 @@ test('checks whether an announcement callback still targets a registered chat', 
   assert.equal(isAnnouncementChatConnected(groups, '123'), true);
   assert.equal(isAnnouncementChatConnected(groups, '999'), false);
   assert.equal(isAnnouncementChatConnected(undefined, '123'), false);
+});
+
+
+test('cancels a pending owner announcement and persists the cleared state', async () => {
+  const user = { pendingAnnouncementChatId: '-1007' };
+  let saves = 0;
+  const result = await processPendingOwnerAnnouncement(user, '/cancel', {
+    groups: { '-1007': { title: 'Группа' } },
+    save: () => { saves += 1; },
+    sendMessage: async () => { throw new Error('must not send'); },
+    escapeHtml
+  });
+  assert.deepEqual(result, { status: 'cancelled' });
+  assert.equal(user.pendingAnnouncementChatId, undefined);
+  assert.equal(saves, 1);
+});
+
+test('keeps pending announcement state for invalid text and slash commands', async () => {
+  const user = { pendingAnnouncementChatId: '-1007' };
+  let saves = 0;
+  const dependencies = {
+    groups: { '-1007': { title: 'Группа' } },
+    save: () => { saves += 1; },
+    sendMessage: async () => { throw new Error('must not send'); },
+    escapeHtml
+  };
+  assert.deepEqual(await processPendingOwnerAnnouncement(user, '   ', dependencies), { status: 'empty' });
+  assert.deepEqual(await processPendingOwnerAnnouncement(user, '/help', dependencies), { status: 'command' });
+  assert.equal(user.pendingAnnouncementChatId, '-1007');
+  assert.equal(saves, 0);
+});
+
+test('clears a pending target that is no longer registered', async () => {
+  const user = { pendingAnnouncementChatId: '-1007' };
+  let saves = 0;
+  const result = await processPendingOwnerAnnouncement(user, 'Новость', {
+    groups: {},
+    save: () => { saves += 1; },
+    sendMessage: async () => {},
+    escapeHtml
+  });
+  assert.deepEqual(result, { status: 'chat-disconnected', chatId: '-1007' });
+  assert.equal(user.pendingAnnouncementChatId, undefined);
+  assert.equal(saves, 1);
+});
+
+test('clears pending state only after a successful announcement send', async () => {
+  const user = { pendingAnnouncementChatId: '-1007' };
+  let saves = 0;
+  let sentMessage;
+  const result = await processPendingOwnerAnnouncement(user, '  Важная новость  ', {
+    groups: { '-1007': { title: 'Группа' } },
+    save: () => { saves += 1; },
+    sendMessage: async (chatId, message) => { sentMessage = { chatId, message }; },
+    escapeHtml
+  });
+  assert.deepEqual(result, { status: 'sent', chatId: '-1007' });
+  assert.deepEqual(sentMessage, {
+    chatId: '-1007',
+    message: '📢 <b>Объявление</b>\\n\\nВажная новость'
+  });
+  assert.equal(user.pendingAnnouncementChatId, undefined);
+  assert.equal(saves, 1);
+});
+
+test('retains pending state when Telegram delivery fails so the owner can retry', async () => {
+  const user = { pendingAnnouncementChatId: '-1007' };
+  let saves = 0;
+  const error = new Error('telegram unavailable');
+  const result = await processPendingOwnerAnnouncement(user, 'Новость', {
+    groups: { '-1007': { title: 'Группа' } },
+    save: () => { saves += 1; },
+    sendMessage: async () => { throw error; },
+    escapeHtml
+  });
+  assert.equal(result.status, 'send-failed');
+  if (result.status === 'send-failed') {
+    assert.equal(result.chatId, '-1007');
+    assert.equal(result.error, error);
+  }
+  assert.equal(user.pendingAnnouncementChatId, '-1007');
+  assert.equal(saves, 0);
 });
