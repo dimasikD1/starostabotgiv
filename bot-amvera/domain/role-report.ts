@@ -48,6 +48,7 @@ export function firstAssignedRoleId(
 export function filterRoleReportGroups<T extends RoleReportSourceGroup>(
   groups: readonly T[],
   isPlatformOwner: boolean,
+  isPlatformOwnerUser: (userId: string) => boolean,
   allowedInstitutionIds: readonly string[]
 ): T[] {
   if (isPlatformOwner) return [...groups];
@@ -125,7 +126,7 @@ export function buildRoleReportMessage(
   const blocks = [];
   for (const group of mergedGroups) {
     const institutionName = institutions[String(group.institutionId || '')]?.name || 'Учебное заведение';
-    const members = buildRoleReportMemberRows(group, users, () => false);
+    const members = buildRoleReportMemberRows(group, users, isPlatformOwnerUser);
     const lines = members.map(member =>
       '• ' + member.role + ' — ' + escapeHtml(member.name) + ' <code>' + escapeHtml(member.id) + '</code>'
     );
