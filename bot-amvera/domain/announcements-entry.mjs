@@ -6,5 +6,6 @@ export {
   getRecentAnnouncements,
   buildAnnouncementChatOptions,
   buildAnnouncementChatKeyboardRows,
-  isAnnouncementChatConnected
+  isAnnouncementChatConnected,
+  processPendingOwnerAnnouncement
 } from './.build/announcements.js';
