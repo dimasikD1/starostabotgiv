@@ -146,7 +146,7 @@ test('clears pending state only after a successful announcement send', async () 
   assert.deepEqual(result, { status: 'sent', chatId: '-1007' });
   assert.deepEqual(sentMessage, {
     chatId: '-1007',
-    message: '📢 <b>Объявление</b>\\n\\nВажная новость'
+    message: '📢 <b>Объявление</b>\n\nВажная новость'
   });
   assert.equal(user.pendingAnnouncementChatId, undefined);
   assert.equal(saves, 1);
