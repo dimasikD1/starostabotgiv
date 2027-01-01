@@ -13,3 +13,13 @@ test('rejects missing, unsupported, and malformed group numbers', () => {
     assert.equal(parseStudyGroupNumber(value), null);
   }
 });
+
+
+test('uses the replied-to Telegram member as role target, otherwise the command sender', async () => {
+  const { resolveRoleAssignmentTarget } = await import('../../.test-build/domain/role-command-input.js');
+  const sender = { id: 100, username: 'sender', first_name: 'Sender' };
+  const replied = { id: 200, username: 'member', first_name: 'Member' };
+  assert.equal(resolveRoleAssignmentTarget(replied, sender), replied);
+  assert.equal(resolveRoleAssignmentTarget(undefined, sender), sender);
+  assert.equal(resolveRoleAssignmentTarget(null, sender), sender);
+});
