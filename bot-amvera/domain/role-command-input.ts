@@ -7,3 +7,20 @@ export function parseStudyGroupNumber(commandText: unknown): StudyGroupNumber | 
   const number = parts[1];
   return number === '1' || number === '2' ? number : null;
 }
+
+
+export interface TelegramRoleTarget {
+  id: string | number;
+  username?: string;
+  first_name?: string;
+}
+
+/** Resolve /zam target: replied-to member when present, otherwise the command sender. */
+export function resolveRoleAssignmentTarget(
+  repliedUser: TelegramRoleTarget | null | undefined,
+  commandUser: TelegramRoleTarget
+): TelegramRoleTarget {
+  return repliedUser && (typeof repliedUser.id === 'string' || typeof repliedUser.id === 'number')
+    ? repliedUser
+    : commandUser;
+}
