@@ -94,7 +94,7 @@ import { validateMiniAppHomeworkFields, validateMiniAppAttendanceMark, validateH
 import { validateHomeworkMediaUpload } from './api/homework-media-validation-entry.mjs';
 import { validateNewHomeworkAttachments, validateUpdatedHomeworkAttachments } from './api/homework-attachment-validation-entry.mjs';
 import { createJsonStore } from './domain/json-store-entry.mjs';
-import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected } from './domain/announcements-entry.mjs';
+import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected, processPendingOwnerAnnouncement } from './domain/announcements-entry.mjs';
 import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistrationAndSave, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
 import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
@@ -1154,27 +1154,23 @@ bot.on('text', async (ctx,next) => {
  }
  if(!isPrivate(ctx))return next();
  if (u.pendingAnnouncementChatId) {
-  if (raw.toLowerCase() === '/cancel') {
-   delete u.pendingAnnouncementChatId; saveDb();
-   return ctx.reply('❌ Публикация объявления отменена.');
-  }
-  if (raw.startsWith('/')) return ctx.reply('Отправь текст объявления или /cancel для отмены.');
-  const announcementValidation = normalizeAnnouncementText(raw);
-  if (!announcementValidation.ok) return ctx.reply(announcementValidation.reason === 'empty' ? '❌ Напиши текст объявления.' : '❌ Объявление слишком длинное. Максимум 3000 символов.');
-  const announcementText = announcementValidation.text;
-  const chatId = String(u.pendingAnnouncementChatId);
-  const exists = isAnnouncementChatConnected(db.groups || {}, chatId);
-  if (!exists) {
-   delete u.pendingAnnouncementChatId; saveDb();
-   return ctx.reply('❌ Выбранный чат больше не подключён. Запусти /announce ещё раз.');
-  }
-  try {
-   await ctx.telegram.sendMessage(chatId, formatAnnouncementMessage(announcementText, 'Объявление', escapeHtml), { parse_mode: 'HTML' });
-   delete u.pendingAnnouncementChatId; saveDb();
-   console.log('[owner announcement] sent to chat ' + chatId + ' by ' + ctx.from.id);
+  const result = await processPendingOwnerAnnouncement(u, raw, {
+   groups: db.groups || {},
+   save: saveDb,
+   escapeHtml,
+   sendMessage: (chatId, message) => ctx.telegram.sendMessage(chatId, message, { parse_mode: 'HTML' })
+  });
+  if (result.status === 'cancelled') return ctx.reply('❌ Публикация объявления отменена.');
+  if (result.status === 'command') return ctx.reply('Отправь текст объявления или /cancel для отмены.');
+  if (result.status === 'empty') return ctx.reply('❌ Напиши текст объявления.');
+  if (result.status === 'too-long') return ctx.reply('❌ Объявление слишком длинное. Максимум 3000 символов.');
+  if (result.status === 'chat-disconnected') return ctx.reply('❌ Выбранный чат больше не подключён. Запусти /announce ещё раз.');
+  if (result.status === 'sent') {
+   console.log('[owner announcement] sent to chat ' + result.chatId + ' by ' + ctx.from.id);
    return ctx.reply('✅ Объявление отправлено в выбранный чат.');
-  } catch (error) {
-   console.error('[owner announcement] send failed for ' + chatId + ':', error?.message || error);
+  }
+  if (result.status === 'send-failed') {
+   console.error('[owner announcement] send failed for ' + result.chatId + ':', result.error?.message || result.error);
    return ctx.reply('❌ Не удалось отправить объявление. Проверь, что бот всё ещё находится в чате и может отправлять сообщения.');
   }
  }
