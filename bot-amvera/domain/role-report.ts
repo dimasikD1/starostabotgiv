@@ -116,6 +116,7 @@ export function buildRoleReportMessage(
   users: Record<string, RoleReportUser>,
   institutions: Record<string, RoleReportInstitution>,
   isPlatformOwner: boolean,
+  isPlatformOwnerUser: (userId: string) => boolean,
   allowedInstitutionIds: readonly string[],
   escapeHtml: (value: unknown) => string
 ): string {
@@ -131,13 +132,13 @@ export function buildRoleReportMessage(
       '• ' + member.role + ' — ' + escapeHtml(member.name) + ' <code>' + escapeHtml(member.id) + '</code>'
     );
     blocks.push(
-      '🏫 <b>' + escapeHtml(institutionName) + '</b>\\n📚 <b>' +
-      escapeHtml(group.studyGroup || 'Учебная группа') + '</b>\\n' +
-      (lines.length ? lines.join('\\n') : 'Пока нет пользователей, выбравших эту группу.')
+      '🏫 <b>' + escapeHtml(institutionName) + '</b>\n📚 <b>' +
+      escapeHtml(group.studyGroup || 'Учебная группа') + '</b>\n' +
+      (lines.length ? lines.join('\n') : 'Пока нет пользователей, выбравших эту группу.')
     );
   }
 
-  let output = '👥 <b>Роли пользователей по учебным группам</b>\\n\\n' + blocks.join('\\n\\n');
-  if (output.length > 3900) output = output.slice(0, 3850) + '\\n\\n… Список большой, часть записей не показана.';
+  let output = '👥 <b>Роли пользователей по учебным группам</b>\n\n' + blocks.join('\n\n');
+  if (output.length > 3900) output = output.slice(0, 3850) + '\n\n… Список большой, часть записей не показана.';
   return output;
 }
