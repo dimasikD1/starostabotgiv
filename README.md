@@ -345,3 +345,8 @@ The TypeScript domain build failed because `homework-message.ts` imported `utils
 ### Типизированное состояние экспорта посещаемости в HTML
 
 В `domain/attendance-html-workflows.ts` перенесены переходы состояния экспорта: запуск с фиксацией выбранной группы, отмена и однократное потребление запроса перед формированием отчёта. Команды Telegram по-прежнему отвечают за права доступа, поиск группы, генерацию HTML и отправку файла. Добавлены тесты сохранения выбранной группы, очистки временных полей и защиты от повторного использования устаревшего callback.
+
+
+### Typed owner announcement delivery workflow
+
+The pending owner-announcement flow now lives in `domain/announcements.ts`. The TypeScript workflow validates text, handles cancellation and slash commands, rechecks that the selected Telegram chat is still registered, and clears the pending target only after cancellation, a stale target, or successful delivery. If Telegram delivery fails, the pending target is preserved so the owner can retry. The Telegraf adapter continues to enforce private-chat/owner authorization and supplies Telegram delivery, HTML escaping, and persistence dependencies. Added tests cover cancellation, invalid input, stale targets, successful delivery, and retry-safe delivery failures.
