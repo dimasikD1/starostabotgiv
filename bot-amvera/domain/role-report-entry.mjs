@@ -3,5 +3,6 @@ export {
   roleReportSourceChatIds,
   firstAssignedRoleId,
   filterRoleReportGroups,
-  buildRoleReportMemberRows
+  buildRoleReportMemberRows,
+  buildRoleReportMessage
 } from './.build/role-report.js';
