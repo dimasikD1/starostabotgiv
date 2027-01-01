@@ -7,7 +7,8 @@ import {
   formatAnnouncementMessage,
   buildAnnouncementChatKeyboardRows,
   isAnnouncementChatConnected,
-  processPendingOwnerAnnouncement
+  processPendingOwnerAnnouncement,
+  selectOwnerAnnouncementChat
 } from '../domain/.build/announcements.js';
 
 const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -169,4 +170,13 @@ test('retains pending state when Telegram delivery fails so the owner can retry'
   }
   assert.equal(user.pendingAnnouncementChatId, '-1007');
   assert.equal(saves, 0);
+});
+
+
+test('selects only registered announcement targets and stores the normalized chat ID', () => {
+  const user = {};
+  assert.deepEqual(selectOwnerAnnouncementChat(user, { legacy: { chatId: '-1007' } }, '-1007'), { ok: true, chatId: '-1007' });
+  assert.equal(user.pendingAnnouncementChatId, '-1007');
+  assert.deepEqual(selectOwnerAnnouncementChat(user, {}, '-999'), { ok: false, reason: 'chat-disconnected' });
+  assert.equal(user.pendingAnnouncementChatId, '-1007');
 });
