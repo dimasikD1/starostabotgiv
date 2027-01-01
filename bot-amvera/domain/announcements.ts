@@ -157,3 +157,22 @@ export async function processPendingOwnerAnnouncement(
   dependencies.save();
   return { status: 'sent', chatId };
 }
+
+
+export type AnnouncementChatSelectionResult =
+  | { ok: true; chatId: string }
+  | { ok: false; reason: 'chat-disconnected' };
+
+/** Validate a selected target and store it as the user's pending announcement destination. */
+export function selectOwnerAnnouncementChat(
+  user: PendingAnnouncementUser,
+  groups: Record<string, AnnouncementChatGroup | null | undefined> | null | undefined,
+  chatId: string
+): AnnouncementChatSelectionResult {
+  const normalizedChatId = String(chatId);
+  if (!isAnnouncementChatConnected(groups, normalizedChatId)) {
+    return { ok: false, reason: 'chat-disconnected' };
+  }
+  user.pendingAnnouncementChatId = normalizedChatId;
+  return { ok: true, chatId: normalizedChatId };
+}
