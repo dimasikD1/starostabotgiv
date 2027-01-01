@@ -104,3 +104,39 @@ export function buildRoleReportMemberRows(
   }
   return rows;
 }
+
+
+export interface RoleReportInstitution {
+  name?: unknown;
+}
+
+export function buildRoleReportMessage(
+  groups: readonly RoleReportSourceGroup[],
+  users: Record<string, RoleReportUser>,
+  institutions: Record<string, RoleReportInstitution>,
+  isPlatformOwner: boolean,
+  allowedInstitutionIds: readonly string[],
+  escapeHtml: (value: unknown) => string
+): string {
+  const visibleGroups = filterRoleReportGroups(groups, isPlatformOwner, allowedInstitutionIds);
+  const mergedGroups = groupRoleReportSources(visibleGroups);
+  if (!mergedGroups.length) return '';
+
+  const blocks = [];
+  for (const group of mergedGroups) {
+    const institutionName = institutions[String(group.institutionId || '')]?.name || 'Учебное заведение';
+    const members = buildRoleReportMemberRows(group, users, () => false);
+    const lines = members.map(member =>
+      '• ' + member.role + ' — ' + escapeHtml(member.name) + ' <code>' + escapeHtml(member.id) + '</code>'
+    );
+    blocks.push(
+      '🏫 <b>' + escapeHtml(institutionName) + '</b>\\n📚 <b>' +
+      escapeHtml(group.studyGroup || 'Учебная группа') + '</b>\\n' +
+      (lines.length ? lines.join('\\n') : 'Пока нет пользователей, выбравших эту группу.')
+    );
+  }
+
+  let output = '👥 <b>Роли пользователей по учебным группам</b>\\n\\n' + blocks.join('\\n\\n');
+  if (output.length > 3900) output = output.slice(0, 3850) + '\\n\\n… Список большой, часть записей не показана.';
+  return output;
+}
