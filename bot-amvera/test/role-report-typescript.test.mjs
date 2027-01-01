@@ -77,3 +77,62 @@ test('keeps assigned role holders even if their profile is missing', () => {
     { id: '201', name: 'ID 201', role: '👑 Староста' }
   ]);
 });
+
+
+import { buildRoleReportMessage } from '../domain/.build/role-report.js';
+
+test('formats institution-scoped role report and excludes platform owners', () => {
+  const groups = [
+    { institutionId: 'inst_a', studyGroup: 'Группа А', chatId: '-1', starostaId: '10' },
+    { institutionId: 'inst_b', studyGroup: 'Группа Б', chatId: '-2' }
+  ];
+  const users = {
+    '10': { group: 'Группа А', fullName: '<Староста>', groupChatId: '-1' },
+    '11': { group: 'Группа А', fullName: 'Студент', groupChatId: '-1' },
+    '99': { group: 'Группа А', fullName: 'Владелец', groupChatId: '-1' }
+  };
+  const output = buildRoleReportMessage(
+    groups,
+    users,
+    { inst_a: { name: 'Институт А' }, inst_b: { name: 'Институт Б' } },
+    false,
+    id => id === '99',
+    ['inst_a'],
+    value => String(value).replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  );
+  assert.match(output, /Институт А/);
+  assert.match(output, /Группа А/);
+  assert.match(output, /&lt;Староста&gt;/);
+  assert.doesNotMatch(output, /Владелец|Институт Б|Группа Б/);
+});
+
+test('returns an empty report when requester has no visible groups', () => {
+  const output = buildRoleReportMessage(
+    [{ institutionId: 'inst_a', studyGroup: 'Группа А' }],
+    {},
+    {},
+    false,
+    () => false,
+    ['inst_b'],
+    String
+  );
+  assert.equal(output, '');
+});
+
+test('limits oversized role report output', () => {
+  const users = Object.fromEntries(Array.from({ length: 100 }, (_, index) => [
+    String(index + 1),
+    { group: 'Группа А', fullName: 'Студент '.repeat(30), groupChatId: '-1' }
+  ]));
+  const output = buildRoleReportMessage(
+    [{ institutionId: 'inst_a', studyGroup: 'Группа А', chatId: '-1' }],
+    users,
+    { inst_a: { name: 'Институт А' } },
+    true,
+    () => false,
+    [],
+    String
+  );
+  assert.ok(output.length <= 3900);
+  assert.match(output, /часть записей не показана/);
+});
