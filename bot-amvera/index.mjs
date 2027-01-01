@@ -98,7 +98,7 @@ import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement
 import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistrationAndSave, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
 import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
-import { parseStudyGroupNumber } from './domain/role-command-input-entry.mjs';
+import { parseStudyGroupNumber, resolveRoleAssignmentTarget } from './domain/role-command-input-entry.mjs';
 import { parseRoleViewAction } from './domain/role-view-command-input-entry.mjs';
 import { parseRoleRemovalTargetId } from './domain/role-removal-input-entry.mjs';
 import { parseStructureInstitutionId, parseStructureCommandParts } from './domain/structure-command-input-entry.mjs';
@@ -1354,8 +1354,7 @@ bot.command('zam', async ctx => {
   if (!canRunGroupRoleCommand('zam', ctx.chat.type, isOwner(ctx.from.id), isOwner(ctx.from.id) || await isGroupAdmin(ctx))) return ctx.reply('❌ Назначить заместителя может владелец бота или администратор группы.');
   const groupNumber=parseStudyGroupNumber(ctx.message?.text);
   if(!groupNumber) return ctx.reply('Укажи номер учебной группы и ответь на сообщение будущего заместителя:\n/zam 1 — заместитель 1 группы\n/zam 2 — заместитель 2 группы');
-  const target = ctx.message.reply_to_message?.from || ctx.from;
-  const groupName=STUDY_GROUPS[groupNumber];
+  const target = resolveRoleAssignmentTarget(ctx.message.reply_to_message?.from, ctx.from);
   const chat=db.groups[String(ctx.chat.id)];
   if(!chat) return ctx.reply('❌ Сначала подключи чат командой /attach.');
   const u=normalizeUser(user(target.id));
