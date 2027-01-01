@@ -96,7 +96,7 @@ import { validateNewHomeworkAttachments, validateUpdatedHomeworkAttachments } fr
 import { createJsonStore } from './domain/json-store-entry.mjs';
 import { normalizeAnnouncementText, createAnnouncementRecord, appendAnnouncement, formatAnnouncementMessage, getRecentAnnouncements, buildAnnouncementChatOptions, buildAnnouncementChatKeyboardRows, isAnnouncementChatConnected, processPendingOwnerAnnouncement, selectOwnerAnnouncementChat } from './domain/announcements-entry.mjs';
 import { validateAndNormalizeFullName, applyStudyGroupSelectionAndSave, shouldPromptStudyGroup, getSavedStudyGroup, completeFullNameRegistrationAndSave, parseStudyGroupSelection, resolveStudyGroupRegistrationForUser } from './domain/registration-entry.mjs';
-import { groupRoleReportSources, filterRoleReportGroups, buildRoleReportMemberRows } from './domain/role-report-entry.mjs';
+import { buildRoleReportMessage } from './domain/role-report-entry.mjs';
 import { assignAndPersistStudyGroupRole, removeAndPersistStudyGroupRoles, setSelfAsStudentAndSave, setGroupMemberAsStudentAndSave } from './domain/role-command-workflows-entry.mjs';
 import { parseStudyGroupNumber, resolveRoleAssignmentTarget } from './domain/role-command-input-entry.mjs';
 import { parseRoleViewAction } from './domain/role-view-command-input-entry.mjs';
@@ -1304,33 +1304,25 @@ bot.command(['delrole', 'removerole'], async ctx => {
 
 bot.command(['allroles', 'roleslist'], async ctx => {
   if (!isPrivate(ctx)) return ctx.reply('📩 Список ролей можно получить только в личных сообщениях с ботом.');
-  const requesterId=String(ctx.from.id);
-  const owner=isOwner(requesterId);
-  const adminInstitutionIds=Object.entries(db.institutions||{})
-    .filter(([,inst])=>Array.isArray(inst.adminIds)&&inst.adminIds.map(String).includes(requesterId))
-    .map(([id])=>String(id));
-  if(!owner && !adminInstitutionIds.length) {
+  const requesterId = String(ctx.from.id);
+  const owner = isOwner(requesterId);
+  const adminInstitutionIds = Object.entries(db.institutions || {})
+    .filter(([, institution]) => Array.isArray(institution.adminIds) && institution.adminIds.map(String).includes(requesterId))
+    .map(([id]) => String(id));
+  if (!owner && !adminInstitutionIds.length) {
     return ctx.reply('🔒 Общий список ролей доступен владельцу бота и администраторам учебных заведений.');
   }
-  const rawGroups=filterRoleReportGroups(allStudyGroups(),owner,adminInstitutionIds);
-  // Один и тот же курс/группа может быть зарегистрирован в нескольких чатах.
-  // Объединение карточек выполняет типизированный доменный модуль.
-  const grouped=groupRoleReportSources(rawGroups);
-  if(!grouped.length) return ctx.reply('Пока нет доступных учебных групп.');
-  const blocks=[];
-  for(const g of grouped.values()) {
-    const institutionName=db.institutions?.[String(g.institutionId||'')]?.name||'Учебное заведение';
-    const members = buildRoleReportMemberRows(g, db.users || {}, isOwner);
-    const lines = members.map(member =>
-      '• ' + member.role + ' — ' + escapeHtml(member.name) + ' <code>' + escapeHtml(member.id) + '</code>'
-    );
-    blocks.push('🏫 <b>'+escapeHtml(institutionName)+'</b>\n📚 <b>'+escapeHtml(g.studyGroup||'Учебная группа')+'</b>\n'+(lines.length?lines.join('\n'):'Пока нет пользователей, выбравших эту группу.'));
-  }
-  let output='👥 <b>Роли пользователей по учебным группам</b>\n\n'+blocks.join('\n\n');
-  if(output.length>3900) output=output.slice(0,3850)+'\n\n… Список большой, часть записей не показана.';
-  return ctx.reply(output,{parse_mode:'HTML'});
+  const output = buildRoleReportMessage(
+    allStudyGroups(),
+    db.users || {},
+    db.institutions || {},
+    owner,
+    isOwner,
+    adminInstitutionIds,
+    escapeHtml
+  );
+  return ctx.reply(output || 'Пока нет доступных учебных групп.', { parse_mode: 'HTML' });
 });
-
 
 bot.command('starosta', async ctx => {
   if (!['group', 'supergroup'].includes(ctx.chat.type)) {
